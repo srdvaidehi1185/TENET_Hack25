@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Eye AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0d0d26;
+      --primary-color: #00bcd4; /* Cyan */
+      --secondary-color: #ff5722; /* Orange */
+      --text-color: #e0e0e0;
+      --accent-glow: 0 0 15px rgba(0, 188, 212, 0.7), 0 0 30px rgba(0, 188, 212, 0.5);
+      --dark-gradient: linear-gradient(145deg, #0d0d26 0%, #0a0a1f 100%);
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      text-align: center;
+      background: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between; /* Space out header, main content, and footer */
+      min-height: 100vh;
+      box-sizing: border-box;
+      overflow-x: hidden; /* Prevent horizontal scroll */
+    }
+
+    header {
+      width: 100%;
+      padding: 20px 0;
+      background: var(--dark-gradient);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      animation: fadeIn 1s ease-out;
+    }
+    h2 {
+      font-family: 'Orbitron', sans-serif; /* Sci-fi feel */
+      color: var(--primary-color);
+      margin: 0;
+      font-size: 2.2em;
+      text-shadow: 0 0 8px var(--primary-color);
+      animation: pulseGlow 2s infinite alternate;
+    }
+    .tagline {
+      color: var(--text-color);
+      margin-top: 5px;
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    main {
+      flex-grow: 1; /* Take up available space */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      width: 100%;
+    }
+
+    #video-container {
+      position: relative;
+      width: 90vw;
+      max-width: 640px;
+      aspect-ratio: 4/3; /* Enforce 4:3 aspect ratio */
+      border: 4px solid var(--primary-color);
+      border-radius: 15px;
+      overflow: hidden;
+      margin-bottom: 25px;
+      box-shadow: 0 0 25px rgba(0, 188, 212, 0.5);
+      background-color: #000; /* Black background behind video */
+      animation: scaleIn 0.8s ease-out;
+      display: flex; /* For centering loading animation */
+      justify-content: center;
+      align-items: center;
+    }
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1); /* Mirror for selfie cam. Remove for rear cam. */
+      opacity: 0;
+      transition: opacity 0.5s ease-in-out;
+    }
+    #video.active {
+      opacity: 1;
+    }
+
+    #loading-spinner {
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid var(--primary-color);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        position: absolute;
+        display: none; /* Hidden by default */
+    }
+    #video-container.loading #loading-spinner {
+        display: block; /* Show when loading */
+    }
+
+    #overlay-text {
+      position: absolute;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 1.3em;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.4s ease-in-out;
+      min-width: 200px;
+      white-space: nowrap;
+      border: 1px solid var(--primary-color);
+      box-shadow: var(--accent-glow);
+    }
+    #output {
+      font-size: 1.8em;
+      font-weight: 700;
+      color: var(--primary-color);
+      margin-top: 15px;
+      min-height: 2.5em; /* Prevent layout shift */
+      text-shadow: 0 0 5px rgba(0, 188, 212, 0.5);
+      transition: color 0.3s ease-in-out;
+    }
+    .output-ready { color: var(--primary-color); }
+    .output-thinking { color: var(--secondary-color); }
+    .output-error { color: #f44336; } /* Red for error */
+
+    #actionButton {
+      background-color: var(--secondary-color);
+      color: white;
+      border: none;
+      padding: 18px 40px;
+      border-radius: 60px;
+      font-size: 1.4em;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 15px rgba(255, 87, 34, 0.4);
+      transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      margin-top: 25px;
+      letter-spacing: 1px;
+    }
+    #actionButton:hover:not(:disabled) {
+      background-color: #e64a19;
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(255, 87, 34, 0.6);
+    }
+    #actionButton:active:not(:disabled) {
+      transform: translateY(0px) scale(0.98);
+      box-shadow: 0 2px 8px rgba(255, 87, 34, 0.2);
+    }
+    #actionButton:disabled {
+      background-color: #3f3f3f;
+      color: #9e9e9e;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+      opacity: 0.7;
+    }
+
+    footer {
+      width: 100%;
+      padding: 15px 0;
+      color: #888;
+      font-size: 0.9em;
+      margin-top: 30px;
+      background: var(--dark-gradient);
+      box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.4);
+      animation: fadeIn 1s ease-out;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes scaleIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulseGlow {
+      0% { text-shadow: 0 0 8px var(--primary-color); }
+      50% { text-shadow: 0 0 15px var(--primary-color), 0 0 25px rgba(0, 188, 212, 0.5); }
+      100% { text-shadow: 0 0 8px var(--primary-color); }
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Media Queries for smaller screens */
+    @media (max-width: 600px) {
+      h2 { font-size: 1.8em; }
+      .tagline { font-size: 1em; }
+      #output { font-size: 1.4em; }
+      #actionButton { padding: 12px 25px; font-size: 1.1em; }
+      #video-container { width: 95vw; }
+    }
+
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+</head>
+<body>
+  <header>
+    <h2>Smart Eye AI Assistant</h2>
+    <p class="tagline">Your voice-guided vision, powered by AI.</p>
+  </header>
+
+  <main>
+    <div id="video-container">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="loading-spinner"></div> <div id="overlay-text"></div>
+    </div>
+
+    <p id="output">Initializing camera and AI system...</p>
+    <button id="actionButton" disabled>System Loading...</button>
+  </main>
+
+  <footer>
+    <p>&copy; 2023 Smart Eye. Powered by TensorFlow.js</p>
+  </footer>
+  
+  <script>
+    const video = document.getElementById('video');
+    const output = document.getElementById('output');
+    const actionButton = document.getElementById('actionButton');
+    const overlayText = document.getElementById('overlay-text');
+    const videoContainer = document.getElementById('video-container'); // Get container for spinner
+    let model;
+    let lastSpokenObject = null;
+    let lastSpokenTime = 0; // Track when the last object was spoken
+    const MIN_SPEAK_INTERVAL = 5000; // Minimum time in ms before speaking same object again (5 seconds)
+    const MIN_CONFIDENCE_SCORE = 0.65; // Only speak if confidence is above this threshold
+
+    // Audio cues
+    const beepSound = new Audio('data:audio/wav;base64,UklGRl9vWlFXQVZFZm10IBIAAAAHAAIAQBHHAAAcAZxmc3JrBwAAAAAAAAAAAHhZcGFydAAAAAAAAAAACgAAAApYZnJvAAAAAAAAAAAIAAAApWRhdGAAAAAAAAAAAAFm'); // Short beep sound (base64 encoded for portability)
+    const successSound = new Audio('data:audio/wav;base64,UklGRigxWgBXQVZFZm10IBIAAAAHAAIAQBHHAAAcAzxmc3JrBwAAAAAAAAAAAHhZcGFydAAAAAAAAAAACgAAAApYZnJvAAAAAAAAAAAIAAAApWRhdGAAAAAAAAAAADEAAAAyAgAAkAAQAAIBAACDAAIAAAoCAAACAAAA'); // Simple success chime (base64 encoded)
+
+    function playBeep() {
+      beepSound.currentTime = 0;
+      beepSound.play().catch(e => console.error("Beep sound error:", e));
+    }
+    function playSuccess() {
+      successSound.currentTime = 0;
+      successSound.play().catch(e => console.error("Success sound error:", e));
+    }
+
+    // A function to use the Text-to-Speech API
+    function speak(text) {
+      window.speechSynthesis.cancel(); // Always cancel previous speech for immediate feedback
+      
+      if ('speechSynthesis' in window) {
+        const msg = new SpeechSynthesisUtterance(text);
+        
+        // Disable button during speech and re-enable after
+        msg.onstart = () => { actionButton.disabled = true; };
+        msg.onend = () => { actionButton.disabled = false; };
+        msg.onerror = (e) => { console.error('Speech synthesis error:', e); actionButton.disabled = false; };
+
+        window.speechSynthesis.speak(msg);
+      }
+    }
+
+    // Step 1: Access the webcam
+    async function startCamera() {
+      output.innerText = "Initializing camera...";
+      videoContainer.classList.add('loading'); // Show spinner
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); 
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          video.play();
+          video.classList.add('active'); // Fade in video
+          videoContainer.classList.remove('loading'); // Hide spinner
+          output.innerText = "Camera ready. Loading AI system...";
+          loadModel();
+        };
+      } catch (err) {
+        output.innerText = "Error: Please allow camera access.";
+        output.classList.add('output-error');
+        videoContainer.classList.remove('loading'); // Hide spinner on error
+        console.error("Error accessing camera: ", err);
+        speak("Error. Please allow camera access to use Smart Eye Assistant.");
+      }
+    }
+
+    // Step 2: Load the pre-trained COCO-SSD model
+    async function loadModel() {
+      videoContainer.classList.add('loading'); // Show spinner again for model loading
+      model = await cocoSsd.load();
+      videoContainer.classList.remove('loading'); // Hide spinner
+      output.innerText = "AI System Ready. Tap to identify.";
+      output.classList.remove('output-thinking', 'output-error');
+      output.classList.add('output-ready');
+      speak("AI System Ready. Tap the button to identify objects.");
+      actionButton.disabled = false; 
+      actionButton.innerText = "Identify Object";
+      playSuccess(); // Play a success chime
+    }
+
+    // Step 3: Run object detection on button click
+    actionButton.addEventListener('click', async () => {
+      if (model && !actionButton.disabled) {
+        actionButton.disabled = true; // Disable button immediately
+        output.innerText = "Analyzing...";
+        output.classList.remove('output-ready', 'output-error');
+        output.classList.add('output-thinking');
+        overlayText.style.opacity = 0; // Hide overlay while processing
+        playBeep(); // Play a sound when starting detection
+        speak("Analyzing...");
+        
+        videoContainer.classList.add('loading'); // Show spinner during AI processing
+        const predictions = await model.detect(video);
+        videoContainer.classList.remove('loading'); // Hide spinner after processing
+        
+        if (predictions.length > 0) {
+          const topPrediction = predictions[0];
+          const object = topPrediction.class;
+          const score = Math.round(topPrediction.score * 100);
+
+          output.innerText = `I see: ${object} (${score}%)`;
+          output.classList.remove('output-thinking');
+          output.classList.add('output-ready');
+
+          overlayText.innerText = `${object} (${score}%)`;
+          overlayText.style.opacity = 1; // Show overlay
+
+          const currentTime = Date.now();
+          // Only speak if a NEW object is detected or enough time has passed for the SAME object
+          if (object !== lastSpokenObject || (currentTime - lastSpokenTime > MIN_SPEAK_INTERVAL)) {
+            speak(`I see a ${object}.`);
+            lastSpokenObject = object; 
+            lastSpokenTime = currentTime;
+          } else {
+             // If not speaking, re-enable button after a short delay
+             setTimeout(() => { actionButton.disabled = false; }, 1000); 
+          }
+          
+        } else {
+          output.innerText = "I'm not sure what that is.";
+          output.classList.remove('output-thinking', 'output-ready');
+          output.classList.add('output-error');
+          overlayText.innerText = "Unknown";
+          overlayText.style.opacity = 1;
+          speak("I am not sure what that is.");
+          setTimeout(() => { actionButton.disabled = false; }, 1000); // Re-enable after delay
+        }
+      }
+    });
+
+    // Start the process
+    startCamera();
+  </script>
+</body>
+</html>
